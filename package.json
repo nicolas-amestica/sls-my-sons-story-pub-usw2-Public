@@ -1,0 +1,35 @@
+{
+  "name": "baby-born-diary-sls-pub-usw2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API serverless (nacimientos + diario) — Serverless 4.5, Node 20 — región por defecto us-east-1 (N. Virginia)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "offline:birth": "AWS_PROFILE=pa-dev IS_OFFLINE=true serverless offline --config services/api-birthdate/serverless.yml",
+    "offline:history": "AWS_PROFILE=pa-dev IS_OFFLINE=true serverless offline --config services/api-history/serverless.yml --httpPort 3211",
+    "deploy:birth:dev": "cd services/api-birthdate && AWS_PROFILE=pa-dev serverless deploy --stage dev --region us-east-1",
+    "deploy:birth:prd": "cd services/api-birthdate && AWS_PROFILE=pa-prd serverless deploy --stage prd --region us-east-1",
+    "deploy:history:dev": "cd services/api-history && AWS_PROFILE=pa-dev serverless deploy --stage dev --region us-east-1",
+    "deploy:history:prd": "cd services/api-history && AWS_PROFILE=pa-prd serverless deploy --stage prd --region us-east-1"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.859.0",
+    "@aws-sdk/client-s3": "^3.911.0",
+    "@aws-sdk/credential-providers": "^3.859.0",
+    "@aws-sdk/lib-dynamodb": "^3.859.0",
+    "@aws-sdk/s3-request-presigner": "^3.916.0",
+    "@middy/core": "^5.5.1",
+    "@middy/http-cors": "^5.5.1",
+    "@middy/http-json-body-parser": "^5.5.1",
+    "ulid": "^2.3.0",
+    "uuidv7": "^1.0.2",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "serverless": "~4.5.0",
+    "serverless-offline": "^14.4.0"
+  }
+}

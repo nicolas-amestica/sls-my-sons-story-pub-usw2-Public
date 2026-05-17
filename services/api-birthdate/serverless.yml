@@ -1,0 +1,135 @@
+service: api-birthdate
+frameworkVersion: '4'
+
+configValidationMode: warn
+projectDir: ./../../
+
+plugins:
+  - serverless-offline
+
+custom: ${file(../../common/custom.yml)}
+
+build:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    exclude:
+      - 'aws-sdk'
+      - '@aws-sdk/*'
+    target: 'node20'
+    platform: 'node'
+    format: 'cjs'
+
+package:
+  individually: true
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  profile: pa-${self:custom.stage}
+  logRetentionInDays: ${self:custom.logRetentionInDays.${self:custom.stage}, 14}
+  architecture: arm64
+
+  httpApi:
+    cors: true
+
+  environment:
+    STAGE: ${self:custom.stage}
+    IS_OFFLINE: ${env:IS_OFFLINE, 'false'}
+    AWS_NODEJS_CONNECTION_REUSE_ENABLED: '1'
+    DYNAMODB_TABLE: born_pub_aws2-${self:custom.stage}-pri-${self:custom.shortRegion}
+    NODE_OPTIONS: '--enable-source-maps'
+
+  tracing:
+    lambda: ${self:custom.xrayEnabled.${self:custom.stage}, false}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:Scan
+          Resource:
+            - Fn::GetAtt: [BornTable, Arn]
+            - Fn::Join:
+                - ''
+                - - Fn::GetAtt: [BornTable, Arn]
+                  - '/index/*'
+
+functions:
+  create_birth_v1:
+    handler: functions/create-birth-v1.main
+    events:
+      - httpApi:
+          path: /v1/nacimientos
+          method: POST
+
+  list_births_v1:
+    handler: functions/list-births-v1.main
+    events:
+      - httpApi:
+          path: /v1/nacimientos
+          method: GET
+
+  get_birth_v1:
+    handler: functions/get-birth-v1.main
+    events:
+      - httpApi:
+          path: /v1/nacimientos/{id}
+          method: GET
+
+  get_birth_age_v1:
+    handler: functions/get-birth-age-v1.main
+    events:
+      - httpApi:
+          path: /v1/nacimientos/{id}/edad
+          method: GET
+
+  update_birth_v1:
+    handler: functions/update-birth-v1.main
+    events:
+      - httpApi:
+          path: /v1/nacimientos/{id}
+          method: PUT
+
+  delete_birth_v1:
+    handler: functions/delete-birth-v1.main
+    events:
+      - httpApi:
+          path: /v1/nacimientos/{id}
+          method: DELETE
+
+resources:
+  Resources:
+    BornTable:
+      Type: AWS::DynamoDB::Table
+      DeletionPolicy: Retain
+      Properties:
+        TableName: born_pub_aws2-${self:custom.stage}-pri-${self:custom.shortRegion}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: pk
+            AttributeType: S
+          - AttributeName: sk
+            AttributeType: S
+          - AttributeName: gsiOne
+            AttributeType: S
+        KeySchema:
+          - AttributeName: pk
+            KeyType: HASH
+          - AttributeName: sk
+            KeyType: RANGE
+        GlobalSecondaryIndexes:
+          - IndexName: gsiOne-index
+            KeySchema:
+              - AttributeName: gsiOne
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL

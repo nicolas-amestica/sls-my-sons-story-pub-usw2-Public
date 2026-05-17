@@ -1,0 +1,160 @@
+service: api-history
+frameworkVersion: '4'
+
+configValidationMode: warn
+projectDir: ./../../
+
+plugins:
+  - serverless-offline
+
+custom: ${file(../../common/custom.yml)}
+
+build:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    exclude:
+      - 'aws-sdk'
+      - '@aws-sdk/*'
+    target: 'node20'
+    platform: 'node'
+    format: 'cjs'
+
+package:
+  individually: true
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  profile: pa-${self:custom.stage}
+  logRetentionInDays: ${self:custom.logRetentionInDays.${self:custom.stage}, 14}
+  architecture: arm64
+
+# Misma URL que api-birthdate (CORS definido allí). Orden: primero api-birthdate, luego este.
+  httpApi:
+    id: ${cf:api-birthdate-${self:provider.stage}.HttpApiId}
+
+  environment:
+    STAGE: ${self:custom.stage}
+    IS_OFFLINE: ${env:IS_OFFLINE, 'false'}
+    AWS_NODEJS_CONNECTION_REUSE_ENABLED: '1'
+    DYNAMODB_TABLE: history_pub_aws2-${self:custom.stage}-pri-${self:custom.shortRegion}
+    MEDIA_BUCKET:
+      Ref: HistoryMediaBucket
+    NODE_OPTIONS: '--enable-source-maps'
+
+  tracing:
+    lambda: ${self:custom.xrayEnabled.${self:custom.stage}, false}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+          Resource:
+            - Fn::GetAtt: [HistoryTable, Arn]
+            - Fn::Join:
+                - ''
+                - - Fn::GetAtt: [HistoryTable, Arn]
+                  - '/index/*'
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:GetObject
+            - s3:DeleteObject
+          Resource:
+            Fn::Join:
+              - ''
+              - - Fn::GetAtt: [HistoryMediaBucket, Arn]
+                - '/*'
+
+functions:
+  create_history_v1:
+    handler: functions/create-history-v1.main
+    events:
+      - httpApi:
+          path: /v1/historias
+          method: POST
+
+  list_history_v1:
+    handler: functions/list-history-v1.main
+    events:
+      - httpApi:
+          path: /v1/historias
+          method: GET
+
+  get_history_v1:
+    handler: functions/get-history-v1.main
+    events:
+      - httpApi:
+          path: /v1/historias/{id}
+          method: GET
+
+  update_history_v1:
+    handler: functions/update-history-v1.main
+    events:
+      - httpApi:
+          path: /v1/historias/{id}
+          method: PUT
+
+  delete_history_v1:
+    handler: functions/delete-history-v1.main
+    events:
+      - httpApi:
+          path: /v1/historias/{id}
+          method: DELETE
+
+  presign_history_uploads_v1:
+    handler: functions/presign-history-uploads-v1.main
+    events:
+      - httpApi:
+          path: /v1/historias/{id}/adjuntos/presign
+          method: POST
+
+  register_history_attachment_v1:
+    handler: functions/register-history-attachment-v1.main
+    events:
+      - httpApi:
+          path: /v1/historias/{id}/adjuntos
+          method: POST
+
+resources:
+  Resources:
+    HistoryTable:
+      Type: AWS::DynamoDB::Table
+      DeletionPolicy: Retain
+      Properties:
+        TableName: history_pub_aws2-${self:custom.stage}-pri-${self:custom.shortRegion}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: pk
+            AttributeType: S
+          - AttributeName: sk
+            AttributeType: S
+          - AttributeName: gsiOne
+            AttributeType: S
+        KeySchema:
+          - AttributeName: pk
+            KeyType: HASH
+          - AttributeName: sk
+            KeyType: RANGE
+        GlobalSecondaryIndexes:
+          - IndexName: gsiOne-index
+            KeySchema:
+              - AttributeName: gsiOne
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+    HistoryMediaBucket:
+      Type: AWS::S3::Bucket
+      DeletionPolicy: Retain
+      Properties:
+        BucketName: baby-history-media-${self:custom.stage}-pri-${self:custom.shortRegion}

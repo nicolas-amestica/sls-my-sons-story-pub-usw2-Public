@@ -1,0 +1,195 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-nacimientos-historias-0001",
+    "name": "My Son's Story API (nacimientos + historias)",
+    "description": "API HTTP compartida (dev). Ajusta la variable `baseUrl` si el deploy cambia el host de API Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://ku9xkn16v5.execute-api.us-east-1.amazonaws.com"
+    },
+    {
+      "key": "birthId",
+      "value": ""
+    },
+    {
+      "key": "historyId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Nacimientos",
+      "item": [
+        {
+          "name": "Crear nacimiento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nombre\",\n  \"lastName\": \"Apellido\",\n  \"birthDate\": \"2026-05-12\",\n  \"birthTime\": \"14:30\"\n}\n"
+            },
+            "url": "{{baseUrl}}/v1/nacimientos",
+            "description": "Alternativa: enviar `birthDateTimeIso` (ISO 8601) en lugar de `birthDate` + `birthTime`."
+          }
+        },
+        {
+          "name": "Listar nacimientos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/nacimientos"
+          }
+        },
+        {
+          "name": "Obtener nacimiento por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/nacimientos/{{birthId}}"
+          }
+        },
+        {
+          "name": "Edad desde nacimiento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/nacimientos/{{birthId}}/edad"
+          }
+        },
+        {
+          "name": "Actualizar nacimiento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nombre\",\n  \"lastName\": \"Apellido\",\n  \"birthDate\": \"2026-05-12\",\n  \"birthTime\": \"15:00\"\n}\n"
+            },
+            "url": "{{baseUrl}}/v1/nacimientos/{{birthId}}",
+            "description": "Envía solo los campos que quieras cambiar."
+          }
+        },
+        {
+          "name": "Borrado lógico nacimiento",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/nacimientos/{{birthId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Historias (diario)",
+      "item": [
+        {
+          "name": "Crear historia",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"story\": \"Hoy fue un día hermoso...\",\n  \"journalDate\": \"2026-05-16\"\n}\n"
+            },
+            "url": "{{baseUrl}}/v1/historias"
+          }
+        },
+        {
+          "name": "Listar historias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/historias"
+          }
+        },
+        {
+          "name": "Obtener historia por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/historias/{{historyId}}"
+          }
+        },
+        {
+          "name": "Actualizar historia",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"story\": \"Texto actualizado...\",\n  \"journalDate\": \"2026-05-16\"\n}\n"
+            },
+            "url": "{{baseUrl}}/v1/historias/{{historyId}}"
+          }
+        },
+        {
+          "name": "Borrado lógico historia",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/historias/{{historyId}}"
+          }
+        },
+        {
+          "name": "Presignar subidas (multi-archivo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"files\": [\n    { \"fileName\": \"foto1.jpg\", \"contentType\": \"image/jpeg\" },\n    { \"fileName\": \"nota.png\", \"contentType\": \"image/png\" }\n  ]\n}\n"
+            },
+            "url": "{{baseUrl}}/v1/historias/{{historyId}}/adjuntos/presign"
+          }
+        },
+        {
+          "name": "Registrar adjunto (tras subir a S3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"historias/{{historyId}}/ULID-nombre_archivo.jpg\",\n  \"fileName\": \"foto1.jpg\",\n  \"contentType\": \"image/jpeg\"\n}\n"
+            },
+            "url": "{{baseUrl}}/v1/historias/{{historyId}}/adjuntos",
+            "description": "Sustituye `key` por la clave devuelta en el endpoint de presign, tras hacer PUT al `uploadUrl`."
+          }
+        }
+      ]
+    }
+  ]
+}

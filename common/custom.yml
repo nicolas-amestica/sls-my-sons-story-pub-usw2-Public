@@ -1,0 +1,21 @@
+# Región por defecto: us-east-1 (N. Virginia) — definida en cada serverless.yml (provider.region).
+shortRegion: ${self:custom.regions.siglas.${self:provider.region}}
+
+regions:
+  siglas:
+    us-east-1: 'use1'
+    us-west-2: 'usw2'
+    sa-east-1: 'sae1'
+
+stage: ${opt:stage, self:provider.stage}
+
+logRetentionInDays:
+  dev: 7
+  prd: 30
+
+xrayEnabled:
+  dev: false
+  prd: true
+
+serverless-offline:
+  httpPort: 3210
