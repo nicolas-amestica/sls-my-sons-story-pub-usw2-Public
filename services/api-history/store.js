@@ -29,7 +29,7 @@ export async function listActive(tableName) {
   });
 }
 
-export function buildHistoryItem({ story, journalDate }) {
+export function buildHistoryItem({ story, journalDate, birthdateId }) {
   const id = uuidv7();
   const now = new Date().toISOString();
   return {
@@ -39,10 +39,21 @@ export function buildHistoryItem({ story, journalDate }) {
     id,
     story,
     journalDate,
+    birthdateId: birthdateId ?? null,
     attachments: [],
     createdAt: now,
     updatedAt: now,
   };
+}
+
+export async function listByBirthdate(tableName, birthdateId) {
+  return dynamoDbLib.iterativeQuery({
+    TableName: tableName,
+    KeyConditionExpression: "pk = :pk",
+    ExpressionAttributeValues: { ":pk": PK, ":bid": birthdateId },
+    FilterExpression: `${NOT_DELETED_FILTER} AND birthdateId = :bid`,
+    ExpressionAttributeNames: NOT_DELETED_NAMES,
+  });
 }
 
 export async function insert(tableName, item) {

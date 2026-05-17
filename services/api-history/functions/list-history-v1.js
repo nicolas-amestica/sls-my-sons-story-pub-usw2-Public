@@ -5,8 +5,11 @@ import * as store from "../store.js";
 const { DYNAMODB_TABLE } = process.env;
 const ACTION = "Listar historias activas";
 
-const handler = async () => {
-  const items = await store.listActive(DYNAMODB_TABLE);
+const handler = async (event) => {
+  const { birthdateId } = event.queryParams || {};
+  const items = birthdateId
+    ? await store.listByBirthdate(DYNAMODB_TABLE, birthdateId)
+    : await store.listActive(DYNAMODB_TABLE);
   return success(200, { Items: items }, ACTION);
 };
 

@@ -41,6 +41,7 @@ provider:
     IS_OFFLINE: ${env:IS_OFFLINE, 'false'}
     AWS_NODEJS_CONNECTION_REUSE_ENABLED: '1'
     DYNAMODB_TABLE: born_pub_aws2-${self:custom.stage}-pri-${self:custom.shortRegion}
+    MEDIA_BUCKET: baby-history-media-${self:custom.stage}-pri-${self:custom.shortRegion}
     NODE_OPTIONS: '--enable-source-maps'
 
   tracing:
@@ -62,6 +63,11 @@ provider:
                 - ''
                 - - Fn::GetAtt: [BornTable, Arn]
                   - '/index/*'
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+            - s3:GetObject
+          Resource: "arn:aws:s3:::baby-history-media-${self:custom.stage}-pri-${self:custom.shortRegion}/*"
 
 functions:
   create_birth_v1:
@@ -105,6 +111,13 @@ functions:
       - httpApi:
           path: /v1/nacimientos/{id}
           method: DELETE
+
+  presign_birth_profile_photo_v1:
+    handler: functions/presign-birth-profile-photo-v1.main
+    events:
+      - httpApi:
+          path: /v1/nacimientos/{id}/foto-perfil/presign
+          method: POST
 
 resources:
   Resources:

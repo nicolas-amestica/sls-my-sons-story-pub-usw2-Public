@@ -6,7 +6,7 @@ const { DYNAMODB_TABLE } = process.env;
 const ACTION = "Crear entrada de diario";
 
 const handler = async (event) => {
-  const { story, journalDate } = event.body || {};
+  const { story, journalDate, birthdateId } = event.body || {};
   if (!story || !journalDate) {
     const err = new Error("story y journalDate son requeridos (journalDate: YYYY-MM-DD)");
     err.statusCode = 400;
@@ -18,7 +18,7 @@ const handler = async (event) => {
     throw err;
   }
 
-  const item = store.buildHistoryItem({ story, journalDate });
+  const item = store.buildHistoryItem({ story, journalDate, birthdateId });
   const saved = await store.insert(DYNAMODB_TABLE, item);
   return success(201, saved, ACTION);
 };

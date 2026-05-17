@@ -60,6 +60,7 @@ export function buildBirthItem(input) {
     birthDate: input.birthDate,
     birthTime: input.birthTime,
     birthDateTimeIso,
+    profilePhotoKey: input.profilePhotoKey ?? null,
     createdAt: now,
     updatedAt: now,
   };
@@ -84,7 +85,7 @@ export async function softDelete(tableName, pk, sk) {
 }
 
 export async function updateBirth(tableName, pk, sk, patch) {
-  const { firstName, lastName, birthDate, birthTime, birthDateTimeIso } = patch;
+  const { firstName, lastName, birthDate, birthTime, birthDateTimeIso, profilePhotoKey } = patch;
   const sets = [];
   const names = {};
   const values = { ":u": new Date().toISOString() };
@@ -119,6 +120,11 @@ export async function updateBirth(tableName, pk, sk, patch) {
   if (iso !== undefined) {
     sets.push("birthDateTimeIso = :iso");
     values[":iso"] = iso;
+  }
+
+  if (profilePhotoKey !== undefined) {
+    sets.push("profilePhotoKey = :ppk");
+    values[":ppk"] = profilePhotoKey;
   }
 
   if (sets.length === 0) {
