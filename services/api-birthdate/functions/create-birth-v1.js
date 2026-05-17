@@ -6,10 +6,11 @@ const { DYNAMODB_TABLE } = process.env;
 const ACTION = "Crear registro de nacimiento";
 
 const handler = async (event) => {
-  const { firstName, lastName, birthDate, birthTime, birthDateTimeIso } = event.body || {};
+  const { firstName, paternalLastName, maternalLastName, lastName, birthDate, birthTime, birthDateTimeIso } = event.body || {};
 
-  if (!firstName || !lastName) {
-    const err = new Error("firstName y lastName son requeridos");
+  const resolvedPaternalLastName = paternalLastName || lastName;
+  if (!firstName || !resolvedPaternalLastName) {
+    const err = new Error("firstName y paternalLastName son requeridos");
     err.statusCode = 400;
     throw err;
   }
@@ -25,7 +26,8 @@ const handler = async (event) => {
 
   const item = store.buildBirthItem({
     firstName,
-    lastName,
+    paternalLastName: resolvedPaternalLastName,
+    maternalLastName: maternalLastName || '',
     birthDate,
     birthTime,
     birthDateTimeIso,

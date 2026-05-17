@@ -40,7 +40,8 @@ export async function getByKeys(tableName, pk, sk) {
 /**
  * @param {object} input
  * @param {string} input.firstName
- * @param {string} input.lastName
+ * @param {string} input.paternalLastName
+ * @param {string} [input.maternalLastName]
  * @param {string} input.birthDate
  * @param {string} input.birthTime
  * @param {string} [input.birthDateTimeIso] - opcional; si viene, ignora merge de fecha/hora
@@ -50,13 +51,18 @@ export function buildBirthItem(input) {
   const birthDateTimeIso =
     input.birthDateTimeIso || mergeBirthDateAndTimeToIso(input.birthDate, input.birthTime);
   const now = new Date().toISOString();
+  const paternalLastName = input.paternalLastName || '';
+  const maternalLastName = input.maternalLastName || '';
+  const lastName = [paternalLastName, maternalLastName].filter(Boolean).join(' ');
   return {
     pk: PK,
     sk: `PROFILE#${id}`,
     gsiOne: id,
     id,
     firstName: input.firstName,
-    lastName: input.lastName,
+    paternalLastName,
+    maternalLastName,
+    lastName,
     birthDate: input.birthDate,
     birthTime: input.birthTime,
     birthDateTimeIso,
@@ -85,7 +91,7 @@ export async function softDelete(tableName, pk, sk) {
 }
 
 export async function updateBirth(tableName, pk, sk, patch) {
-  const { firstName, lastName, birthDate, birthTime, birthDateTimeIso, profilePhotoKey } = patch;
+  const { firstName, paternalLastName, maternalLastName, birthDate, birthTime, birthDateTimeIso, profilePhotoKey } = patch;
   const sets = [];
   const names = {};
   const values = { ":u": new Date().toISOString() };
@@ -95,10 +101,28 @@ export async function updateBirth(tableName, pk, sk, patch) {
     names["#fn"] = "firstName";
     values[":fn"] = firstName;
   }
-  if (lastName !== undefined) {
+
+  if (paternalLastName !== undefined) {
+    sets.push("paternalLastName = :pln");
+    values[":pln"] = paternalLastName;
+  }
+  if (maternalLastName !== undefined) {
+    sets.push("maternalLastName = :mln");
+    values[":mln"] = maternalLastName;
+  }
+  if (paternalLastName !== undefined || maternalLastName !== undefined) {
+    let pln = paternalLastName;
+    let mln = maternalLastName;
+    if (pln === undefined || mln === undefined) {
+      const cur = await getByKeys(tableName, pk, sk);
+      if (!cur) return null;
+      pln = pln ?? cur.paternalLastName ?? '';
+      mln = mln ?? cur.maternalLastName ?? '';
+    }
+    const derivedLastName = [pln, mln].filter(Boolean).join(' ');
     sets.push("#ln = :ln");
     names["#ln"] = "lastName";
-    values[":ln"] = lastName;
+    values[":ln"] = derivedLastName;
   }
   if (birthDate !== undefined) {
     sets.push("birthDate = :bd");
