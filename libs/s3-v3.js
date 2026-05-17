@@ -11,7 +11,13 @@ let s3;
 
 const initClient = async () => {
   const config = await getAWSConfigs();
-  s3 = new S3Client(config);
+  // SDK v3 ≥3.600 agrega checksums CRC32 por defecto, lo que rompe PUT desde el browser
+  // a URLs presignadas (el cliente no envía el header x-amz-checksum-crc32).
+  s3 = new S3Client({
+    ...config,
+    requestChecksumCalculation: 'when_required',
+    responseChecksumValidation: 'when_required',
+  });
 };
 
 export const putPresignedUrl = async (params, expiresIn = 300) => {
